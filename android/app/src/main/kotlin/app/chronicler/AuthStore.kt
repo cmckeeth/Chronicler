@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 class AuthStore(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences("chronicler", Context.MODE_PRIVATE)
     val api = ApiClient()
 
@@ -49,6 +50,7 @@ class AuthStore(context: Context) {
     fun setThemeMode(mode: ThemeMode) {
         Theme.themeMode = mode
         prefs.edit().putString("theme", mode.name).apply()
+        ChroniclerWidget.refresh(appContext)   // the widget wears the theme too
     }
 
     init {

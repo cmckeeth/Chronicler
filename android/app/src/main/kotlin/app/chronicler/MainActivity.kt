@@ -13,6 +13,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -32,7 +34,21 @@ class MainActivity : androidx.appcompat.app.AppCompatActivity() {
         val auth = AuthStore(applicationContext)
         // Restore the saved theme before first composition so the app paints the right look.
         Theme.themeMode = auth.loadThemeMode()
+        openFromWidget(intent)
+        ChroniclerWidget.refresh(applicationContext)   // after an update or a forced stop, redraw it
         setContent { App(auth) }
+    }
+
+    // The home-screen widget opens a book (and maybe starts it). singleTop, so a widget tap
+    // while the app is open arrives here instead of stacking a second copy of the app.
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openFromWidget(intent)
+    }
+
+    private fun openFromWidget(intent: android.content.Intent?) {
+        val id = intent?.getIntExtra(ChroniclerWidget.EXTRA_BOOK, 0) ?: 0
+        if (id > 0) WidgetLaunch.pending = WidgetLaunch.Target(id, intent!!.getBooleanExtra(ChroniclerWidget.EXTRA_PLAY, false))
     }
 
     private fun requestNotificationPermission() {
@@ -42,6 +58,12 @@ class MainActivity : androidx.appcompat.app.AppCompatActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 0)
         }
     }
+}
+
+// A book the widget asked to open, waiting for the signed-in NavHost to pick it up.
+object WidgetLaunch {
+    data class Target(val bookId: Int, val play: Boolean)
+    var pending by androidx.compose.runtime.mutableStateOf<Target?>(null)
 }
 
 @Composable
@@ -118,6 +140,15 @@ fun App(auth: AuthStore) {
                     }
                 } else {
                     val nav = rememberNavController()
+                    androidx.compose.runtime.LaunchedEffect(WidgetLaunch.pending) {
+                        val target = WidgetLaunch.pending ?: return@LaunchedEffect
+                        WidgetLaunch.pending = null
+                        val here = nav.currentBackStackEntry
+                        val sameBook = here?.destination?.route?.startsWith("book/") == true &&
+                            here.arguments?.getInt("id") == target.bookId
+                        // Already on that book: leave its player alone. Otherwise open it.
+                        if (!sameBook) nav.navigate("book/${target.bookId}?play=${target.play}")
+                    }
                     NavHost(navController = nav, startDestination = "landing") {
                         composable("landing") { LandingScreen(auth, nav) }
                         composable("archive") { ArchiveScreen(auth, nav) }
@@ -135,12 +166,16 @@ fun App(auth: AuthStore) {
                             )
                         }
                         composable(
-                            "book/{id}",
-                            arguments = listOf(navArgument("id") { type = NavType.IntType })
+                            "book/{id}?play={play}",
+                            arguments = listOf(
+                                navArgument("id") { type = NavType.IntType },
+                                navArgument("play") { type = NavType.BoolType; defaultValue = false },
+                            )
                         ) { entry ->
                             BookPlayerScreen(
                                 auth, nav,
-                                bookId = entry.arguments?.getInt("id") ?: 0
+                                bookId = entry.arguments?.getInt("id") ?: 0,
+                                autoplay = entry.arguments?.getBoolean("play") ?: false
                             )
                         }
                     }

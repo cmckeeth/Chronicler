@@ -87,6 +87,8 @@ class AudioController(context: Context) {
             // Keep a foreground service (with media notification) alive across play/pause
             // so background/screen-off audio survives and lock-screen controls persist.
             PlaybackService.update(app)
+            if (playing) NowPlaying.started(app)
+            if (loaded) NowPlaying.setPosition(app, currentPosition, duration)   // play/pause shows on the widget
         }
         override fun onPlaybackStateChanged(state: Int) {
             if (state == Player.STATE_ENDED) { isPlaying = false; onEnded?.invoke() }
@@ -172,8 +174,13 @@ class AudioController(context: Context) {
     }
 
     /** [url] is what the phone plays (a downloaded file or the stream); [streamUrl] is what a cast device gets. */
+    // Something has been loaded, so its position is worth showing on the widget. Without
+    // this, a book screen that never loaded (server down) would wipe the widget's place to 0:00.
+    private var loaded = false
+
     fun load(url: String, title: String, startPosition: Double, mimeType: String = "audio/mpeg",
              streamUrl: String = url) {
+        loaded = true
         this.title = title
         this.streamUrl = streamUrl
         this.mimeType = mimeType
@@ -202,6 +209,7 @@ class AudioController(context: Context) {
                 if (player.isPlaying && System.currentTimeMillis() - lastSaveMs >= 10_000) {
                     lastSaveMs = System.currentTimeMillis()
                     onProgress?.invoke(currentPosition)
+                    NowPlaying.setPosition(app, currentPosition, duration)
                 }
                 updateSession()   // keep lock-screen position/state fresh
 
@@ -227,6 +235,7 @@ class AudioController(context: Context) {
     fun seek(pos: Double) {
         currentPosition = pos
         player.seekTo((pos * 1000).toLong())
+        if (loaded) NowPlaying.setPosition(app, pos, duration)
     }
 
     fun setRate(s: Double) {
@@ -244,6 +253,10 @@ class AudioController(context: Context) {
         session.isActive = false
         session.release()
         PlaybackHub.session = null
+        PlaybackHub.playing = false
         PlaybackService.stop(app)
+        if (loaded) NowPlaying.setPosition(app, currentPosition, duration)
+        NowPlaying.closed(app)   // the widget drops to "paused"
+
     }
 }

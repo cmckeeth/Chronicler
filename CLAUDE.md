@@ -99,6 +99,18 @@ APK. Full story under "Signing key" in README.md.
 ### Remaining native work
 - Bundled Cinzel/Lora fonts (uses system defaults).
 
+### Home-screen widget (`ChroniclerWidget.kt`, `NowPlaying.kt`)
+A 4x2 widget: cover, book, chapter ("5 of 19"), a progress bar, time left, and
+rewind 30 · play/pause · forward 30, in the app's current theme colors.
+- The player lives on the book screen (`AudioController`), so the buttons only drive it
+  while that screen is alive (`PlaybackHub.session`). With the app closed, the skips hide
+  and play opens the book with `?play=true`, which starts it once it loads.
+- `NowPlaying` keeps the widget's book in the `chronicler_widget` prefs. A book that is
+  opened but never played stays in memory only, so browsing doesn't replace what you're
+  listening to.
+- Parity: the widget is Android-only so far. iOS would need a WidgetKit extension (a new
+  Xcode target); the web has no equivalent.
+
 
 ---
 

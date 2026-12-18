@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun BookPlayerScreen(auth: AuthStore, nav: NavController, bookId: Int) {
+fun BookPlayerScreen(auth: AuthStore, nav: NavController, bookId: Int, autoplay: Boolean = false) {
     val context = LocalContext.current
     val api = auth.api
     val scope = rememberCoroutineScope()
@@ -90,6 +90,7 @@ fun BookPlayerScreen(auth: AuthStore, nav: NavController, bookId: Int) {
         // Play the local file when downloaded; otherwise stream.
         val stream = api.audioUrl(ch.id)
         audio.load(Downloads.sourceUri(context, ch.id, stream), ch.title, start, ch.mimeType, streamUrl = stream)
+        book?.let { NowPlaying.setChapter(context, it, ch, chapters.indexOf(ch), chapters.size, start, api) }
     }
 
     fun downloadChapter(ch: Chapter) {
@@ -209,6 +210,7 @@ fun BookPlayerScreen(auth: AuthStore, nav: NavController, bookId: Int) {
             val idx = playable.firstOrNull { !progresses[it].isListened }
                 ?: playable.firstOrNull() ?: return@LaunchedEffect
             loadChapter(chapters[idx], progresses[idx].positionSeconds)
+            if (autoplay) audio.play()   // opened from the widget's play button
         }
     }
 

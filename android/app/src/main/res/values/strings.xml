@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Chronicler</string>
+    <string name="widget_description">The book you\'re listening to, with play, pause and 30-second skips</string>
 </resources>

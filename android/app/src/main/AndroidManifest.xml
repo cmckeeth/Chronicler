@@ -18,6 +18,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Chronicler">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -56,6 +57,19 @@
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
+        </receiver>
+
+        <!-- Home-screen widget: the book playing now, with play/pause and 30-second skips. -->
+        <receiver
+            android:name=".ChroniclerWidget"
+            android:exported="false"
+            android:label="Chronicler">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_now_playing_info" />
         </receiver>
 
         <meta-data
