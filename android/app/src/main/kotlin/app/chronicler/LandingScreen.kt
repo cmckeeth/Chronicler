@@ -454,16 +454,18 @@ fun UpdateBanner(api: ApiClient, modifier: Modifier = Modifier,
         }.getOrNull() ?: "?"
     }
     var connected by remember { mutableStateOf(false) }
-    var latest by remember { mutableStateOf<String?>(null) }
-    val latestVer = latest
-    val updateAvailable = latestVer != null && latestVer != "0.0.0" && isNewer(latestVer, current)
+    var update by remember { mutableStateOf<ApiClient.AppUpdate?>(null) }
+    val upd = update
+    val latestVer = upd?.version
+    val updateAvailable = upd != null && isNewer(upd.version, current)
 
     LaunchedEffect(Unit) {
+        var round = 0
         while (true) {
-            val v = api.getLatestVersion()
-            connected = v != null
+            connected = api.getLatestVersion() != null
             onStatus(connected)
-            if (v != null) latest = v
+            // Blackbird Apps (home Wi-Fi only): at start, then about once a minute.
+            if (round++ % 6 == 0) api.checkForUpdate(current)?.let { update = it }
             kotlinx.coroutines.delay(10_000)
         }
     }
@@ -479,10 +481,9 @@ fun UpdateBanner(api: ApiClient, modifier: Modifier = Modifier,
                 color = Theme.brassPale, fontSize = small, fontWeight = FontWeight.Bold,
                 style = androidx.compose.ui.text.TextStyle(shadow = Theme.glowVerdigris),
                 modifier = Modifier.clickable {
-                    val url = "${ApiClient.BASE_URL}/api/update/apk/Chronicler-v$latestVer.apk"
                     context.startActivity(
                         android.content.Intent(android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse(url)))
+                            android.net.Uri.parse(upd!!.downloadUrl)))
                 })
         } else {
             Text(if (connected) "Connected" else "Server unreachable",

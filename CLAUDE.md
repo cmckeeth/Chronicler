@@ -96,6 +96,13 @@ APKs are signed with Corbin's Mac debug key (fingerprint `52:82:F8:67...`), not 
 The server needs a copy at `~/.android/chronicler-signing.keystore`, or `deploy.sh` skips the
 APK. Full story under "Signing key" in README.md.
 
+**Updates now come from Blackbird Apps** on the Mini (`http://192.168.1.71:5170`, home Wi-Fi only):
+the in-app banner calls `/api/apps/chronicler/check` (`ApiClient.checkForUpdate`) and opens its
+download link. `res/xml/network_security_config.xml` allows plain http to that address only. The
+server's own `/api/update/*` still holds 3.3.345, signed with the **old** server key, which won't
+install over Blackbird builds; the banner still calls `/api/update/version`, but only to see if
+the server is reachable.
+
 ### Remaining native work
 - Bundled Cinzel/Lora fonts (uses system defaults).
 

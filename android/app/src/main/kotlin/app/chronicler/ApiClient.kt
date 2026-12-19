@@ -5,18 +5,26 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 // Native Kotlin client for the Chronicler REST API.
 class ApiClient {
-    companion object { const val BASE_URL = "https://chronicler.mckeeth.app" }
+    companion object {
+        const val BASE_URL = "https://chronicler.mckeeth.app"
+        const val UPDATES_URL = "http://192.168.1.71:5170"
+    }
 
     @Volatile var token: String? = null
     var onUnauthorized: ((String) -> Unit)? = null
 
     private val http = OkHttpClient()
+    // Away from home the Mini doesn't answer; give up quickly rather than hang.
+    private val quick = http.newBuilder().callTimeout(5, java.util.concurrent.TimeUnit.SECONDS).build()
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun builder(path: String, auth: Boolean = true): Request.Builder {
@@ -160,6 +168,24 @@ class ApiClient {
     }
 
     // ── Updates ──
+    // New builds come from Blackbird Apps on the Mini, which only answers on home Wi-Fi. Chronicler's
+    // own server still has an old build signed with the old key, which won't install over these.
+    data class AppUpdate(val version: String, val downloadUrl: String)
+
+    suspend fun checkForUpdate(current: String): AppUpdate? = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = Request.Builder().url("$UPDATES_URL/api/apps/chronicler/check?version=$current").build()
+            quick.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val root = kotlinx.serialization.json.Json.parseToJsonElement(resp.body?.string() ?: "").jsonObject
+                if (root["updateAvailable"]?.jsonPrimitive?.booleanOrNull != true) return@use null
+                val latest = root["latest"]?.jsonObject ?: return@use null
+                AppUpdate(latest["version"]!!.jsonPrimitive.content, latest["downloadUrl"]!!.jsonPrimitive.content)
+            }
+        }.getOrNull()
+    }
+
+    // Only for "is the Chronicler server reachable?" now; updates come from checkForUpdate.
     suspend fun getLatestVersion(): String? {
         val resp = body(builder("/api/update/version", auth = false).build()) ?: return null
         return runCatching { json.decodeFromString<VersionResult>(resp).version }.getOrNull()
