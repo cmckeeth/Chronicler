@@ -26,17 +26,33 @@ import androidx.navigation.navArgument
 import androidx.navigation.NavType
 
 class MainActivity : androidx.appcompat.app.AppCompatActivity() {
+    private lateinit var auth: AuthStore
+    private var coldStart = true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Turning the phone round rebuilds the screen; that isn't a fresh start, so don't lock for it.
+        coldStart = savedInstanceState == null
         CrashReporter.install()
         enableEdgeToEdge()
         requestNotificationPermission()
-        val auth = AuthStore(applicationContext)
+        auth = AuthStore(applicationContext)
         // Restore the saved theme before first composition so the app paints the right look.
         Theme.themeMode = auth.loadThemeMode()
         openFromWidget(intent)
         ChroniclerWidget.refresh(applicationContext)   // after an update or a forced stop, redraw it
         setContent { App(auth) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppLock.onStart(this, auth.useAppLock && auth.isAuthenticated, coldStart)
+        coldStart = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) AppLock.onStop()
     }
 
     // The home-screen widget opens a book (and maybe starts it). singleTop, so a widget tap
@@ -181,6 +197,8 @@ fun App(auth: AuthStore) {
                     }
                 }
             }
+            // Fingerprint / face lock: covers everything (playback carries on underneath).
+            if (auth.isAuthenticated && AppLock.locked) LockScreen()
           }
         }
         }

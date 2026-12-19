@@ -33,6 +33,15 @@ class AuthStore(context: Context) {
         prefs.edit().putBoolean("volumeBoost", v).apply()
     }
 
+    // Persisted: ask for a fingerprint / face to open the app (see AppLock).
+    var useAppLock by mutableStateOf(prefs.getBoolean("appLock", false))
+        private set
+
+    fun setAppLock(v: Boolean) {
+        useAppLock = v
+        prefs.edit().putBoolean("appLock", v).apply()
+    }
+
     // Persisted: archive grid density (1 / 2 / 3 columns).
     var gridColumns by mutableStateOf(prefs.getInt("gridColumns", 3))
         private set

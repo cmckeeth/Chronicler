@@ -5,6 +5,8 @@ import CoreText
 struct ChroniclerApp: App {
     @StateObject private var auth = AuthStore()
     @StateObject private var themeStore = ThemeStore()
+    @StateObject private var lock = AppLock()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         Self.registerFonts()
@@ -15,6 +17,8 @@ struct ChroniclerApp: App {
             ContentView()
                 .environmentObject(auth)
                 .environmentObject(themeStore)
+                .environmentObject(lock)
+                .onChange(of: scenePhase) { _, phase in lock.scenePhaseChanged(phase) }
                 // Static computed theme colors won't recompose on their own — key the
                 // whole tree on the mode so switching forces a full re-render.
                 .id(themeStore.mode)

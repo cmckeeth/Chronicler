@@ -10,6 +10,7 @@ enum Route: Hashable {
 struct LandingView: View {
     @EnvironmentObject var auth: AuthStore
     @EnvironmentObject var themeStore: ThemeStore
+    @EnvironmentObject var lock: AppLock
 
     // Starts optimistic so the common (online) case doesn't flash the offline panel
     // during the first reachability poll; UpdateBanner corrects it within a second.
@@ -80,8 +81,17 @@ struct LandingView: View {
                 HStack(spacing: 12) {
                     themePicker
                     Spacer()
-                    Button("Sign Out") { auth.clear() }
-                        .font(Theme.body(11)).foregroundColor(Theme.parchmentDim).opacity(0.5)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        Button("Sign Out") { auth.clear() }
+                            .font(Theme.body(11)).foregroundColor(Theme.parchmentDim).opacity(0.5)
+                        // Face ID / Touch ID lock. Switching it on asks once, to prove it works.
+                        if AppLock.available {
+                            Button(lock.enabled ? "🔒 \(AppLock.kind) lock: On" : "🔓 \(AppLock.kind) lock: Off") {
+                                Task { await lock.setEnabled(!lock.enabled) }
+                            }
+                            .font(Theme.body(11)).foregroundColor(Theme.parchmentDim).opacity(0.5)
+                        }
+                    }
                 }
                 Spacer()
                 UpdateBanner(api: auth.api, onStatus: { connected = $0 }).padding(.bottom, 12)

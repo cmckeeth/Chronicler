@@ -114,6 +114,23 @@ rewind 30 · play/pause · forward 30, in the app's current theme colors.
 
 ---
 
+## App lock (Face ID / Touch ID / fingerprint)
+
+Off by default; switched on from the landing screen, under Sign Out ("🔒 Face ID lock: On" on iOS,
+"🔒 Lock: On" on Android). Turning it on asks once, to prove it works. The app then locks at start
+and when you come back after **more than 5 minutes** away. The lock only covers the screen, so
+playback carries on. The phone's passcode / PIN always works as well. Phones with no lock set up
+don't show the switch.
+- **iOS**: `AppLock.swift` (`LAContext`, `.deviceOwnerAuthentication`), overlay in `ContentView`,
+  scene changes wired in `ChroniclerApp`. Needs `NSFaceIDUsageDescription` in `Info.plist`.
+  Simulator: Features → Face ID → Enrolled, or
+  `xcrun simctl spawn booted notifyutil -p com.apple.BiometricKit_Sim.pearl.match` to pass a scan.
+- **Android**: `AppLock.kt` (`androidx.biometric`, `BIOMETRIC_WEAK or DEVICE_CREDENTIAL`, so
+  face unlock counts too), overlay in `MainActivity`'s `App()`, `onStart`/`onStop` in `MainActivity`.
+- **Web**: not applicable (a browser tab has no fingerprint lock to ask for), like offline downloads.
+
+---
+
 ## Themes (eleven, must stay in sync across all three frontends)
 
 Tesla · Steampunk · Garden · Dark Academia (`academia`) · Blackletter Noir (`noir`) ·

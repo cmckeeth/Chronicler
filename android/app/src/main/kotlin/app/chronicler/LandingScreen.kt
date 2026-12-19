@@ -113,6 +113,17 @@ fun LandingScreen(auth: AuthStore, nav: NavController) {
             TextButton(onClick = { auth.clear() }, modifier = Modifier.alpha(0.5f)) {
                 Text("Sign Out", color = Theme.parchmentDim, fontSize = 11.sp)
             }
+            // Fingerprint / face lock. Switching it on asks once, to prove it works on this phone.
+            if (AppLock.available(context)) {
+                TextButton(onClick = {
+                    if (auth.useAppLock) auth.setAppLock(false)
+                    else context.fragmentActivity()?.let { a ->
+                        AppLock.ask(a, "Lock Chronicler with your fingerprint or face") { ok -> if (ok) auth.setAppLock(true) }
+                    }
+                }, modifier = Modifier.alpha(0.5f)) {
+                    Text(if (auth.useAppLock) "🔒 Lock: On" else "🔓 Lock: Off", color = Theme.parchmentDim, fontSize = 11.sp)
+                }
+            }
             ThemeSwitcher(auth)
         }
 
